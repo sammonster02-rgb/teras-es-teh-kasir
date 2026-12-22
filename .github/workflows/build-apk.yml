@@ -23,17 +23,67 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Prepare web files
         run: |
           mkdir -p www
           cp index.html manifest.json sw.js icon.jpg bg.jpg www/
 
-      - name: Init & build Capacitor Android
+      - name: Init Capacitor Android & Apply Custom Icon
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "Teras Es Teh" com.terasesteh.kasir --web-dir www
           npx cap add android
+          pip install pillow
+          python3 - << 'PY'
+          import os
+          from PIL import Image, ImageDraw
+
+          src = Image.open("icon.jpg").convert("RGBA")
+          bg_color = (30, 64, 41, 255)  # #1E4029
+
+          sizes = {
+              "mipmap-mdpi": (48, 108),
+              "mipmap-hdpi": (72, 162),
+              "mipmap-xhdpi": (96, 216),
+              "mipmap-xxhdpi": (144, 324),
+              "mipmap-xxxhdpi": (192, 432),
+          }
+
+          res_dir = "android/app/src/main/res"
+          for folder, (legacy_sz, fg_sz) in sizes.items():
+              out_dir = os.path.join(res_dir, folder)
+              os.makedirs(out_dir, exist_ok=True)
+
+              # Standard square icon
+              sq = src.resize((legacy_sz, legacy_sz), Image.Resampling.LANCZOS)
+              sq.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
+
+              # Round icon
+              mask = Image.new("L", (legacy_sz, legacy_sz), 0)
+              ImageDraw.Draw(mask).ellipse((0, 0, legacy_sz - 1, legacy_sz - 1), fill=255)
+              rnd = Image.new("RGBA", (legacy_sz, legacy_sz), (0, 0, 0, 0))
+              rnd.paste(sq, (0, 0), mask)
+              rnd.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
+
+              # Adaptive icon foreground (centered with safe padding)
+              fg = Image.new("RGBA", (fg_sz, fg_sz), (0, 0, 0, 0))
+              inner = int(fg_sz * 0.72)
+              logo_inner = src.resize((inner, inner), Image.Resampling.LANCZOS)
+              pos = (fg_sz - inner) // 2
+              fg.paste(logo_inner, (pos, pos), logo_inner)
+              fg.save(os.path.join(out_dir, "ic_launcher_foreground.png"), "PNG")
+
+          bg_xml = os.path.join(res_dir, "values", "ic_launcher_background.xml")
+          if os.path.exists(bg_xml):
+              content = '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#1E4029</color>\n</resources>\n'
+              open(bg_xml, "w").write(content)
+          PY
           npx cap sync android
           cd android
           chmod +x gradlew
