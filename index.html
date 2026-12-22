@@ -488,7 +488,7 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-gray-700 mb-1">Harga (Rp)</label>
-            <input id="form-menu-price" type="number" min="500" step="100" required placeholder="5000" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-[#1E4029] outline-none" />
+            <input id="form-menu-price" type="text" inputmode="numeric" required placeholder="5.000" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-[#1E4029] outline-none" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -553,7 +553,7 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-gray-700 mb-1">Diskon (Rp)</label>
-            <input id="checkout-discount" type="number" min="0" step="500" value="0" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm outline-none focus:border-[#1E4029]" />
+            <input id="checkout-discount" type="text" inputmode="numeric" value="0" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm outline-none focus:border-[#1E4029]" />
           </div>
         </div>
 
@@ -565,14 +565,14 @@
         <div id="cash-section" class="space-y-2.5">
           <div>
             <label class="block text-xs font-bold text-gray-700 mb-1">Uang Diterima (Rp)</label>
-            <input id="checkout-cash" type="number" min="0" step="500" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-base font-bold outline-none focus:border-[#1E4029]" />
+            <input id="checkout-cash" type="text" inputmode="numeric" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-base font-bold outline-none focus:border-[#1E4029]" />
           </div>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" data-quick-cash="exact" class="quick-cash-btn px-3 py-1.5 rounded-lg bg-[#E9EFEA] text-[#1E4029] text-xs font-bold hover:bg-[#d6e2d8]">Uang Pas</button>
-            <button type="button" data-quick-cash="10000" class="quick-cash-btn px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-bold hover:bg-gray-200">10rb</button>
-            <button type="button" data-quick-cash="20000" class="quick-cash-btn px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-bold hover:bg-gray-200">20rb</button>
-            <button type="button" data-quick-cash="50000" class="quick-cash-btn px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-bold hover:bg-gray-200">50rb</button>
-            <button type="button" data-quick-cash="100000" class="quick-cash-btn px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-bold hover:bg-gray-200">100rb</button>
+            <button type="button" data-quick-cash="10000" class="quick-cash-btn px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-bold hover:bg-gray-200">10.000</button>
+            <button type="button" data-quick-cash="20000" class="quick-cash-btn px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-bold hover:bg-gray-200">20.000</button>
+            <button type="button" data-quick-cash="50000" class="quick-cash-btn px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-bold hover:bg-gray-200">50.000</button>
+            <button type="button" data-quick-cash="100000" class="quick-cash-btn px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-bold hover:bg-gray-200">100.000</button>
           </div>
           <div class="flex items-center justify-between bg-[#FDF3E7] border border-[#C2562D]/20 rounded-xl px-4 py-2.5">
             <span class="text-xs font-bold text-[#C2562D]">Kembalian</span>
@@ -753,9 +753,22 @@
       confirmAction: null
     };
 
+    function parseRupiah(val) {
+      return parseInt(String(val || '').replace(/\D/g, ''), 10) || 0;
+    }
+
+    function formatDots(num) {
+      const n = Math.round(Number(num) || 0);
+      return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function formatRupiahInput(el) {
+      const digits = String(el.value || '').replace(/\D/g, '');
+      el.value = digits ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+    }
+
     function rp(num) {
-      const n = Number(num) || 0;
-      return 'Rp ' + n.toLocaleString('id-ID');
+      return 'Rp ' + formatDots(num);
     }
 
     function escapeHtml(str) {
@@ -1038,14 +1051,14 @@
       document.getElementById('checkout-discount').value = 0;
       document.getElementById('checkout-method').value = 'Tunai';
       document.getElementById('checkout-customer').value = '';
-      document.getElementById('checkout-cash').value = subtotal;
+      document.getElementById('checkout-cash').value = formatDots(subtotal);
       updateCheckoutCalculation();
       document.getElementById('checkout-modal').classList.remove('hidden');
     }
 
     function updateCheckoutCalculation() {
       const { subtotal } = getCartTotals();
-      const discount = Math.max(0, Math.min(subtotal, Number(document.getElementById('checkout-discount').value) || 0));
+      const discount = Math.max(0, Math.min(subtotal, parseRupiah(document.getElementById('checkout-discount').value)));
       const total = Math.max(0, subtotal - discount);
       const method = document.getElementById('checkout-method').value;
       const cashInput = document.getElementById('checkout-cash');
@@ -1055,7 +1068,7 @@
 
       if (method === 'Tunai') {
         cashSection.classList.remove('hidden');
-        const cash = Number(cashInput.value) || 0;
+        const cash = parseRupiah(cashInput.value);
         const change = Math.max(0, cash - total);
         document.getElementById('checkout-change').textContent = rp(change);
       } else {
@@ -1065,11 +1078,11 @@
 
     function processCheckout() {
       const { subtotal } = getCartTotals();
-      const discount = Math.max(0, Math.min(subtotal, Number(document.getElementById('checkout-discount').value) || 0));
+      const discount = Math.max(0, Math.min(subtotal, parseRupiah(document.getElementById('checkout-discount').value)));
       const total = Math.max(0, subtotal - discount);
       const method = document.getElementById('checkout-method').value;
       const customer = document.getElementById('checkout-customer').value.trim();
-      const cash = method === 'Tunai' ? (Number(document.getElementById('checkout-cash').value) || 0) : total;
+      const cash = method === 'Tunai' ? (parseRupiah(document.getElementById('checkout-cash').value)) : total;
 
       if (method === 'Tunai' && cash < total) {
         showToast('Uang diterima kurang dari total tagihan!');
@@ -1119,8 +1132,8 @@
         <div class="mb-1.5">
           <div class="font-bold">${escapeHtml(item.name)}</div>
           <div class="flex justify-between">
-            <span>${item.qty} x ${Number(item.price).toLocaleString('id-ID')}</span>
-            <span>${Number(item.price * item.qty).toLocaleString('id-ID')}</span>
+            <span>${item.qty} x ${formatDots(item.price)}</span>
+            <span>${formatDots(item.price * item.qty)}</span>
           </div>
           ${item.note ? `<div class="text-[10px] italic text-gray-600">*${escapeHtml(item.note)}</div>` : ''}
         </div>
@@ -1172,7 +1185,7 @@
       lines.push(`--------------------------------`);
       tx.items.forEach(item => {
         lines.push(`${item.name}`);
-        lines.push(`${item.qty} x ${item.price.toLocaleString('id-ID')} = ${(item.price * item.qty).toLocaleString('id-ID')}`);
+        lines.push(`${item.qty} x ${formatDots(item.price)} = ${formatDots(item.price * item.qty)}`);
         if (item.note) lines.push(`  (${item.note})`);
       });
       lines.push(`--------------------------------`);
@@ -1309,7 +1322,7 @@
         document.getElementById('menu-modal-title').textContent = 'Edit Menu';
         document.getElementById('form-menu-name').value = item.name;
         document.getElementById('form-menu-category').value = item.category;
-        document.getElementById('form-menu-price').value = item.price;
+        document.getElementById('form-menu-price').value = formatDots(item.price);
         document.getElementById('form-menu-emoji').value = item.emoji || '🧋';
         document.getElementById('form-menu-active').value = String(item.active);
         document.getElementById('form-menu-desc').value = item.desc || '';
@@ -1327,7 +1340,7 @@
       const payload = {
         name: document.getElementById('form-menu-name').value.trim(),
         category: document.getElementById('form-menu-category').value,
-        price: Math.max(0, Number(document.getElementById('form-menu-price').value) || 0),
+        price: Math.max(0, parseRupiah(document.getElementById('form-menu-price').value)),
         emoji: document.getElementById('form-menu-emoji').value.trim() || '🧋',
         active: document.getElementById('form-menu-active').value === 'true',
         desc: document.getElementById('form-menu-desc').value.trim()
@@ -1756,10 +1769,10 @@
     document.querySelectorAll('.quick-cash-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const { subtotal } = getCartTotals();
-        const discount = Math.max(0, Math.min(subtotal, Number(document.getElementById('checkout-discount').value) || 0));
+        const discount = Math.max(0, Math.min(subtotal, parseRupiah(document.getElementById('checkout-discount').value)));
         const total = Math.max(0, subtotal - discount);
         const val = btn.dataset.quickCash === 'exact' ? total : Number(btn.dataset.quickCash);
-        document.getElementById('checkout-cash').value = val;
+        document.getElementById('checkout-cash').value = formatDots(val);
         updateCheckoutCalculation();
       });
     });
@@ -1839,6 +1852,11 @@
     document.getElementById('report-pdf-wa-btn').addEventListener('click', shareReportToWA);
     document.getElementById('share-report-wa-btn').addEventListener('click', shareReportToWA);
     document.getElementById('copy-report-btn').addEventListener('click', copyReportText);
+
+    ['form-menu-price', 'checkout-discount', 'checkout-cash'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', e => formatRupiahInput(e.target));
+    });
 
     // Boot
     renderCategoryPills();
