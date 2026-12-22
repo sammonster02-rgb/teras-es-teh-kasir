@@ -1,0 +1,18 @@
+{
+  "name": "Teras Es Teh - Kasir POS",
+  "short_name": "Teras Es Teh",
+  "description": "Aplikasi kasir profesional untuk Teras Es Teh: Es Teh, Minuman Lain, Indomie, Rokok, dan Cemilan.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF6F0",
+  "theme_color": "#1E4029",
+  "icons": [
+    {
+      "src": "./icon.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
